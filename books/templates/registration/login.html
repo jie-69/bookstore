@@ -1,0 +1,21 @@
+{% extends "books/base.html" %}
+
+{% block title %}Sign in · Bookstore{% endblock %}
+
+{% block page_top %}
+  <p class="account-page-top">Bookstore Account</p>
+{% endblock %}
+
+{% block content %}
+  <section class="content-center">
+    <h1>Sign in</h1>
+    <form class="form-card" method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="actions">
+        <button class="btn" type="submit">Sign in</button>
+      </div>
+    </form>
+  </section>
+{% endblock %}

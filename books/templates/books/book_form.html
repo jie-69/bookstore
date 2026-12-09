@@ -1,0 +1,21 @@
+{% extends "books/base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+  <section class="content-center">
+  <h1>{% if "Edit" in page_title %}{{ page_title }}{% else %}Book Details{% endif %}</h1>
+
+  <form method="post" class="form-card" novalidate>
+    {% csrf_token %}
+    {% if form.errors %}
+      <div class="message" role="alert" aria-live="polite">Please check the highlighted fields and correct the errors below.</div>
+    {% endif %}
+    {{ form.as_p }}
+    <div class="actions">
+      <button type="submit" class="btn">Save book</button>
+      <a class="btn light" href="{% url 'books:list' %}">Cancel</a>
+    </div>
+  </form>
+  </section>
+{% endblock %}

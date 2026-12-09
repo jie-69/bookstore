@@ -1,0 +1,142 @@
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+
+from books.models import Book
+from .models import BorrowRequest
+
+
+class BorrowRequestAdminTests(TestCase):
+    def setUp(self):
+        user_model = get_user_model()
+        self.admin_user = user_model.objects.create_superuser(
+            username="admin",
+            email="admin@example.com",
+            password="test-password",
+        )
+        self.client.force_login(self.admin_user)
+        self.book = Book.objects.create(title="Example Book", author="Example Author")
+        self.borrow_request = BorrowRequest.objects.create(
+            book=self.book,
+            borrower_name="Alex Borrower",
+            borrower_email="alex@example.com",
+        )
+        self.changelist_url = reverse("admin:borrowings_borrowrequest_changelist")
+
+    def _run_action(self, action):
+        return self.client.post(
+            self.changelist_url,
+            {
+                "action": action,
+                "_selected_action": [str(self.borrow_request.pk)],
+                "index": "0",
+            },
+            follow=True,
+        )
+
+    def test_changelist_shows_book_and_borrower_details(self):
+        response = self.client.get(self.changelist_url)
+
+        self.assertContains(response, "Example Book")
+        self.assertContains(response, "Example Author")
+        self.assertContains(response, "Alex Borrower")
+        self.assertContains(response, "alex@example.com")
+
+    def test_admin_can_approve_pending_request(self):
+        self._run_action("approve_requests")
+
+        self.borrow_request.refresh_from_db()
+        self.assertEqual(self.borrow_request.status, "approved")
+
+    def test_admin_can_reject_pending_request(self):
+        self._run_action("reject_requests")
+
+        self.borrow_request.refresh_from_db()
+        self.assertEqual(self.borrow_request.status, "rejected")
+
+    def test_decision_action_does_not_change_non_pending_request(self):
+        self._run_action("approve_requests")
+        self._run_action("reject_requests")
+
+        self.borrow_request.refresh_from_db()
+        self.assertEqual(self.borrow_request.status, "approved")
+
+
+class PendingRequestViewTests(TestCase):
+    def setUp(self):
+        user_model = get_user_model()
+        self.staff_user = user_model.objects.create_user(
+            username="staff",
+            password="test-password",
+            is_staff=True,
+        )
+        self.book = Book.objects.create(title="Pending Book", author="Example Author")
+        self.pending_request = BorrowRequest.objects.create(
+            book=self.book,
+            borrower_name="Pending Borrower",
+            borrower_email="pending@example.com",
+        )
+        BorrowRequest.objects.create(
+            book=self.book,
+            borrower_name="Approved Borrower",
+            borrower_email="approved@example.com",
+            status="approved",
+        )
+        self.url = reverse("borrowings:pending_requests")
+
+    def test_staff_sees_pending_request_and_related_details_only(self):
+        self.client.force_login(self.staff_user)
+        response = self.client.get(self.url)
+
+        self.assertContains(response, "Pending Book")
+        self.assertContains(response, "Example Author")
+        self.assertContains(response, "Pending Borrower")
+        self.assertContains(response, "pending@example.com")
+        self.assertNotContains(response, "Approved Borrower")
+        self.assertNotContains(response, "approved@example.com")
+
+    def test_staff_sees_review_requests_button_on_collection_page(self):
+        self.client.force_login(self.staff_user)
+        response = self.client.get(reverse("books:list"))
+
+        self.assertContains(response, reverse("borrowings:pending_requests"))
+        self.assertContains(response, "Review requests")
+
+    def test_pending_requests_are_not_visible_to_anonymous_users(self):
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("admin:login"), response.url)
+
+    def test_staff_can_approve_pending_request(self):
+        self.client.force_login(self.staff_user)
+        response = self.client.post(
+            reverse("borrowings:decide_request", args=[self.pending_request.pk]),
+            {"decision": "approved"},
+        )
+
+        self.assertRedirects(response, self.url)
+        self.pending_request.refresh_from_db()
+        self.assertEqual(self.pending_request.status, "approved")
+
+    def test_staff_can_reject_pending_request(self):
+        self.client.force_login(self.staff_user)
+        response = self.client.post(
+            reverse("borrowings:decide_request", args=[self.pending_request.pk]),
+            {"decision": "rejected"},
+        )
+
+        self.assertRedirects(response, self.url)
+        self.pending_request.refresh_from_db()
+        self.assertEqual(self.pending_request.status, "rejected")
+
+    def test_invalid_decision_does_not_change_request(self):
+        self.client.force_login(self.staff_user)
+        response = self.client.post(
+            reverse("borrowings:decide_request", args=[self.pending_request.pk]),
+            {"decision": "returned"},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.pending_request.refresh_from_db()
+        self.assertEqual(self.pending_request.status, "pending")

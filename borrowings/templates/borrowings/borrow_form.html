@@ -1,0 +1,3 @@
+{% extends "borrowings/base.html" %}
+{% block borrowing_title %}Request {{ book.title }} · Bookstore{% endblock %}
+{% block content %}<section class="content-center"><p class="eyebrow">Borrow request</p><h1>Request this book</h1><div class="detail-card"><h2>{{ book.title }}</h2><p class="detail-author">by {{ book.author }}</p><form method="post">{% csrf_token %}<div class="form-card">{{ form.as_p }}<div class="actions"><button class="btn" type="submit">Send request</button><a class="btn light" href="{% url 'borrowings:list' %}">Back to books</a></div></div></form></div></section>{% endblock %}

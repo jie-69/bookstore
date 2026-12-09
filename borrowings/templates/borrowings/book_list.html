@@ -1,0 +1,11 @@
+{% extends "borrowings/base.html" %}
+{% block borrowing_title %}Borrow a book · Bookstore{% endblock %}
+{% block content %}
+<div class="collection-content">
+  <header class="collection-heading"><p class="eyebrow">Borrow from our collection</p><h1>Find your next read</h1><p>Browse the same books in the bookstore and send a borrowing request.</p></header>
+  <form class="search" method="get"><input type="search" name="q" value="{{ query }}" placeholder="Search by title or author" aria-label="Search by title or author"></form>
+  {% if books %}<div class="table-wrap"><table><thead><tr><th>Title</th><th>Author</th><th>Genre</th><th>Action</th></tr></thead><tbody>
+    {% for book in books %}<tr><td><a class="book-link" href="{% url 'books:detail' book.pk %}">{{ book.title }}</a></td><td>{{ book.author }}</td><td>{{ book.get_genre_display }}</td><td><a class="btn" href="{% url 'borrowings:request' book.pk %}">Request to borrow</a></td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<div class="empty-state"><p>No books match your search.</p><a class="btn light" href="{% url 'borrowings:list' %}">Show all books</a></div>{% endif %}
+</div>
+{% endblock %}

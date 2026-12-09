@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Bookstore{% endblock %}</title>
+  <style>
+    :root { color-scheme: light; --ink: #20352d; --muted: #63736d; --gold: #c88719; --gold-dark: #a96c0b; --line: rgba(255,255,255,.72); }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; padding: 40px 24px; display: grid; place-items: center; color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; background: radial-gradient(ellipse at 13% 15%, rgba(112,132,124,.58), transparent 40%), radial-gradient(ellipse at 86% 22%, rgba(110,96,80,.52), transparent 38%), radial-gradient(ellipse at 50% 90%, rgba(111,94,75,.48), transparent 44%), #b9c1bd; }
+    .shell { width: min(100%, 1040px); min-height: 560px; padding: 26px 28px 34px; border: 1px solid rgba(255,255,255,.95); border-radius: 16px; background: rgba(255,255,255,.56); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); box-shadow: 0 18px 48px rgba(31,44,38,.18), inset 0 1px 0 rgba(255,255,255,.85); }
+    .account-page-top { margin:0 0 18px; text-align:center; color:#20352d; font-size:clamp(22px,3.5vw,30px); font-weight:850; line-height:1.2; letter-spacing:.06em; text-transform:uppercase; }
+    nav { display:flex; align-items:center; justify-content:space-between; gap:18px; margin-bottom:30px; }
+    nav a.home { display:inline-flex; align-items:center; gap:11px; color:#20352d; font-size:23px; font-weight:850; letter-spacing:-.055em; text-decoration:none; }
+    nav a.home::before { content:""; width:34px; height:34px; flex:0 0 34px; border-radius:10px; background:linear-gradient(145deg,#f2bd54,#c88719); box-shadow:0 4px 10px rgba(169,108,11,.28); }
+    nav a.home::after { content:""; position:absolute; width:11px; height:16px; margin-left:11px; border:2px solid #fff; border-radius:2px 4px 4px 2px; box-shadow:inset 3px 0 0 rgba(255,255,255,.42); pointer-events:none; }
+    h1 { margin:0 0 20px; color:#1e3029; font-size:clamp(28px,4vw,36px); line-height:1.15; letter-spacing:-.045em; }
+    h2 { margin:0 0 12px; font-size:20px; letter-spacing:-.025em; }
+    p { line-height:1.7; }
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:9px 16px; border-radius:9px; background:var(--gold); color:#fff; text-decoration:none; border:1px solid transparent; cursor:pointer; font:600 14px/1.2 inherit; transition:background .18s ease, transform .18s ease, box-shadow .18s ease; box-shadow:0 3px 8px rgba(169,108,11,.2); }
+    .btn:hover { background:var(--gold-dark); transform:translateY(-1px); box-shadow:0 6px 14px rgba(169,108,11,.24); }
+    .btn.light { background:rgba(255,255,255,.68); color:#315b48; border-color:rgba(42,89,66,.15); box-shadow:none; }
+    .btn.light:hover { background:#fff; }
+    .nav-actions { display:flex; align-items:center; gap:10px; margin:0; }
+    .nav-actions form { margin:0; }
+    .btn.danger { background:var(--gold); box-shadow:0 3px 8px rgba(169,108,11,.2); }
+    .message { padding:11px 14px; background:rgba(222,244,231,.9); color:#24583d; border:1px solid #c4e4cf; border-radius:9px; margin-bottom:16px; }
+    .page-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:20px; }
+    .page-heading h1 { margin:0; }
+    .collection-heading { display:block; text-align:center; margin:0 auto 26px; }
+    .collection-heading .eyebrow { font-size:clamp(22px, 3.5vw, 30px); letter-spacing:.06em; margin:0 0 8px; }
+    .collection-heading h1 { font-size:clamp(38px, 6vw, 52px); }
+    .collection-content { width:min(100%, 820px); margin-inline:auto; }
+    .collection-title { margin:0 0 18px; text-align:center; font-size:clamp(32px, 5vw, 42px); }
+    .content-center { width:min(100%, 760px); margin-inline:auto; }
+    .content-center > .eyebrow { text-align:center; font-size:clamp(22px, 3.5vw, 30px); letter-spacing:.06em; margin-bottom:18px; }
+    .content-center > h1 { margin:0 0 24px; text-align:center; font-size:clamp(38px, 6vw, 52px); }
+    .eyebrow { margin:0 0 7px; color:var(--green); text-transform:uppercase; letter-spacing:.12em; font-size:11px; font-weight:800; }
+    .search { margin:0 0 12px; }
+    input, select, textarea { width:100%; padding:11px 12px; color:var(--ink); background:rgba(255,255,255,.87); border:1px solid rgba(74,88,80,.28); border-radius:7px; font:400 15px/1.4 inherit; outline:none; }
+    input:focus, select:focus, textarea:focus { border-color:#388465; box-shadow:0 0 0 3px rgba(56,132,101,.14); }
+    table { width:100%; border-collapse:collapse; }
+    th, td { text-align:left; padding:12px 9px; border-bottom:1px solid rgba(255,255,255,.88); }
+    th { color:#293a33; font-size:14px; font-weight:750; }
+    td { color:#36433e; font-size:15px; }
+    tbody tr { transition:background .15s ease; }
+    tbody tr:hover { background:rgba(255,255,255,.3); }
+    a.book-link { color:#174f3a; font-weight:700; text-decoration-thickness:1px; text-underline-offset:3px; }
+    .row-actions { white-space:nowrap; }
+    .row-actions a { color:#245c44; font-weight:600; text-underline-offset:3px; }
+    .row-actions .delete-link { color:#9b3931; }
+    .decision-actions { display:flex; flex-wrap:wrap; gap:8px; }
+    .btn.danger { background:#a8322a; box-shadow:0 3px 8px rgba(168,50,42,.2); }
+    .btn.danger:hover { background:#842b25; }
+    .empty-state { padding:28px 18px; text-align:center; color:var(--muted); border:1px dashed rgba(58,83,69,.26); border-radius:12px; background:rgba(255,255,255,.23); }
+    .empty-state p { margin:0 0 14px; }
+    .form-card, .detail-card, .confirm-card { max-width:680px; padding:28px; border-radius:16px; border:1px solid rgba(255,255,255,.82); background:rgba(255,255,255,.42); box-shadow:0 12px 30px rgba(31,44,38,.08), inset 0 1px 0 rgba(255,255,255,.7); }
+    .content-center .form-card { max-width:none; }
+    .content-center .detail-card { max-width:none; }
+    label { display:block; margin-bottom:6px; color:#34483e; font-weight:650; }
+    .form-card p { margin:0 0 16px; }
+    .form-card .helptext { display:block; margin-top:5px; color:var(--muted); font-size:13px; }
+    .errorlist { margin:4px 0; padding-left:20px; color:#a8322a; }
+    .form-card p:has(.errorlist) input, .form-card p:has(.errorlist) select, .form-card p:has(.errorlist) textarea { border-color:#b53b32; background:#fffafa; }
+    .actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:20px; }
+    .detail-card .actions { justify-content:center; }
+    .detail-card h1 { margin-bottom:5px; }
+    .detail-author { margin:0 0 20px; color:var(--muted); font-size:17px; }
+    .detail-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:20px 0; }
+    .detail-stat { padding:13px; border:1px solid rgba(255,255,255,.7); border-radius:9px; background:rgba(255,255,255,.38); }
+    .detail-stat span { display:block; margin-bottom:4px; color:var(--muted); font-size:12px; }
+    .detail-stat strong { font-size:16px; }
+    .price-stat { color:var(--green-dark); border-color:rgba(17,104,70,.18); background:rgba(222,244,231,.52); }
+    .description { margin:20px 0 0; padding-top:18px; border-top:1px solid rgba(255,255,255,.82); }
+    .confirm-card { max-width:600px; border-color:rgba(168,50,42,.17); }
+    .confirm-card h1 { color:#732b25; }
+    @media (max-width:650px) { body { padding:18px 12px; place-items:start center; } .shell { min-height:calc(100vh - 36px); padding:20px 16px 26px; } nav { margin-bottom:24px; } .page-heading { align-items:flex-start; } table { min-width:650px; } .table-wrap { overflow-x:auto; } .detail-grid { grid-template-columns:1fr 1fr; } .content-center > h1 { font-size:38px; } .form-card, .detail-card, .confirm-card { padding:20px; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    {% block page_top %}{% endblock %}
+    <nav>
+      <a class="home" href="{% url 'books:list' %}">Bookstore</a>
+      <div class="nav-actions">
+        {% if request.user.is_authenticated %}
+          {% if request.user.is_staff %}
+            <a class="btn light" href="{% url 'borrowings:pending_requests' %}">Review requests</a>
+            <a class="btn" href="{% url 'books:create' %}">Add a book</a>
+          {% else %}
+            <a class="btn light" href="{% url 'borrowings:list' %}">Borrow books</a>
+          {% endif %}
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button class="btn light" type="submit">Sign out</button>
+          </form>
+        {% else %}
+          <a class="btn light" href="{% url 'login' %}">Sign in</a>
+        {% endif %}
+      </div>
+    </nav>
+
+    {% for message in messages %}
+      <div class="message">{{ message }}</div>
+    {% endfor %}
+
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

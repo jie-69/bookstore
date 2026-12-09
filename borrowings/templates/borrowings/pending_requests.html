@@ -1,0 +1,51 @@
+{% extends "borrowings/base.html" %}
+
+{% block title %}Pending borrowing requests · Bookstore{% endblock %}
+
+{% block content %}
+  <section class="collection-content">
+    <header class="collection-heading">
+      <p class="eyebrow">Borrowing requests</p>
+      <h1>Pending requests</h1>
+    </header>
+
+    {% if requests %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Book</th><th>Borrower</th><th>Email</th><th>Requested</th><th>Decision</th></tr>
+          </thead>
+          <tbody>
+            {% for item in requests %}
+              <tr>
+                <td>
+                  <a class="book-link" href="{% url 'books:detail' item.book.pk %}">{{ item.book.title }}</a>
+                  <br>{{ item.book.author }}
+                </td>
+                <td>{{ item.borrower_name }}</td>
+                <td><a href="mailto:{{ item.borrower_email }}">{{ item.borrower_email }}</a></td>
+                <td>{{ item.requested_at|date:"M j, Y" }}</td>
+                <td>
+                  <div class="decision-actions">
+                    <form method="post" action="{% url 'borrowings:decide_request' item.pk %}">
+                      {% csrf_token %}
+                      <button class="btn" type="submit" name="decision" value="approved">Approve</button>
+                    </form>
+                    <form method="post" action="{% url 'borrowings:decide_request' item.pk %}">
+                      {% csrf_token %}
+                      <button class="btn danger" type="submit" name="decision" value="rejected">Reject</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p>There are no pending borrowing requests.</p>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

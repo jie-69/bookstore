@@ -1,0 +1,52 @@
+{% extends "books/base.html" %}
+
+{% block title %}All books{% endblock %}
+
+{% block content %}
+  <div class="page-heading collection-heading">
+    <div>
+      <p class="eyebrow">Your collection</p>
+    </div>
+  </div>
+
+  <section class="collection-content">
+  <form method="get" class="search">
+    <input type="text" name="q" value="{{ query }}" placeholder="Search by title or author, then press Enter" aria-label="Search books">
+  </form>
+  <h1 class="collection-title">All books</h1>
+
+  {% if books %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Title</th><th>Author</th><th>Genre</th><th>Price</th>
+            {% if request.user.is_staff %}<th>Actions</th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for book in books %}
+            <tr>
+              <td><a class="book-link" href="{% url 'books:detail' book.pk %}">{{ book.title }}</a></td>
+              <td>{{ book.author }}</td>
+              <td>{{ book.get_genre_display }}</td>
+              <td>{{ book.price }}</td>
+              {% if request.user.is_staff %}
+                <td class="row-actions">
+                  <a href="{% url 'books:update' book.pk %}">Edit</a><span aria-hidden="true"> · </span>
+                  <a class="delete-link" href="{% url 'books:delete' book.pk %}">Delete</a>
+                </td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <p>No books found yet. Add your first title to start your collection.</p>
+      <a class="btn" href="{% url 'books:create' %}">Add the first book</a>
+    </div>
+  {% endif %}
+  </section>
+{% endblock %}

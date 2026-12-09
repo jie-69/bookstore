@@ -1,0 +1,34 @@
+{% extends "books/base.html" %}
+
+{% block title %}{{ book.title }}{% endblock %}
+
+{% block content %}
+  <section class="content-center">
+  <p class="eyebrow">Book details</p>
+  <section class="detail-card">
+    <h1>{{ book.title }}</h1>
+    <p class="detail-author">by {{ book.author }}</p>
+
+    <div class="detail-grid">
+      <div class="detail-stat"><span>Genre</span><strong>{{ book.get_genre_display }}</strong></div>
+      <div class="detail-stat"><span>Published</span><strong>{{ book.published_date|default:"Unknown" }}</strong></div>
+      <div class="detail-stat"><span>Pages</span><strong>{{ book.pages|default:"Unknown" }}</strong></div>
+      <div class="detail-stat price-stat"><span>Price</span><strong>{{ book.price }}</strong></div>
+    </div>
+
+    {% if book.description %}
+      <div class="description">{{ book.description|linebreaksbr }}</div>
+    {% endif %}
+
+    <div class="actions">
+      {% if request.user.is_staff %}
+        <a class="btn" href="{% url 'books:update' book.pk %}">Edit book</a>
+      {% endif %}
+      <a class="btn light" href="{% url 'books:list' %}">Back to all books</a>
+      {% if request.user.is_staff %}
+        <a class="btn danger" href="{% url 'books:delete' book.pk %}">Delete</a>
+      {% endif %}
+    </div>
+  </section>
+  </section>
+{% endblock %}
