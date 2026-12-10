@@ -47,6 +47,22 @@ class RoleNavigationTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn(reverse("admin:login"), response.url)
 
+    def test_book_form_renders_all_fields_and_validation_errors(self):
+        self.client.force_login(self.admin)
+        form_url = reverse("books:create")
+        response = self.client.get(form_url)
+
+        for field in ("title", "author", "genre", "published_date", "pages", "price", "description"):
+            self.assertContains(response, f'name="{field}"')
+        self.assertContains(response, "Book Details")
+        self.assertContains(response, "Add New Book")
+
+        response = self.client.post(
+            form_url,
+            {"title": "", "author": "", "genre": "fiction", "price": "10.00"},
+        )
+        self.assertContains(response, "This field is required.")
+
     def test_student_can_sign_in_and_sign_out(self):
         response = self.client.post(
             reverse("login"),

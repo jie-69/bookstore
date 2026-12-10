@@ -76,6 +76,193 @@
     .confirm-card h1 { color:#732b25; }
     @media (max-width:650px) { body { padding:18px 12px; place-items:start center; } .shell { min-height:calc(100vh - 36px); padding:20px 16px 26px; } nav { margin-bottom:24px; } .page-heading { align-items:flex-start; } table { min-width:650px; } .table-wrap { overflow-x:auto; } .detail-grid { grid-template-columns:1fr 1fr; } .content-center > h1 { font-size:38px; } .form-card, .detail-card, .confirm-card { padding:20px; } }
   </style>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+    .shell.book-management-shell {
+      width: min(100%, 1040px);
+      min-height: 0;
+      padding: 28px 36px;
+      border: 1px solid rgba(255,255,255,.92);
+      border-radius: 20px;
+      background: #fff;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      box-shadow: 0 24px 60px rgba(25,35,32,.14), 0 4px 14px rgba(25,35,32,.06);
+      color: #111827;
+      font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .book-management-shell nav {
+      min-height: 54px;
+      margin: -4px 0 0;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #eef0f3;
+    }
+    .book-management-shell nav a.home {
+      flex: 0 0 auto;
+      gap: 10px;
+      color: #111827;
+      font: 800 17px/1.2 "Plus Jakarta Sans", sans-serif;
+      letter-spacing: -.04em;
+    }
+    .book-management-shell nav a.home::before {
+      width: 36px;
+      height: 36px;
+      flex-basis: 36px;
+      border-radius: 10px;
+      background: #f59e0b;
+      box-shadow: 0 4px 10px rgba(245,158,11,.25);
+    }
+    .book-management-shell nav a.home::after { margin-left: 12px; }
+    .book-management-shell .collection-nav { display:flex; align-items:center; gap:26px; margin-right:auto; margin-left:28px; }
+    .book-management-shell .collection-nav a { color:#64748b; font-size:12px; font-weight:600; text-decoration:none; transition:color .15s ease; }
+    .book-management-shell .collection-nav a:hover { color:#111827; }
+    .book-management-shell .nav-actions { gap:9px; }
+    .book-management-shell .nav-actions .btn {
+      min-height:36px;
+      padding:8px 12px;
+      border:1px solid #e2e8f0;
+      border-radius:8px;
+      background:#fff;
+      color:#111827;
+      box-shadow:none;
+      font:600 11px/1.2 "Plus Jakarta Sans",sans-serif;
+      text-decoration:none;
+    }
+    .book-management-shell .nav-actions .btn:hover { background:#f8fafc; transform:none; }
+    .book-management-shell .nav-actions form .btn,
+    .book-management-shell .nav-actions .btn.sign-in { border-color:#111827; background:#111827; color:#fff; }
+    .book-management-shell .nav-actions form .btn:hover,
+    .book-management-shell .nav-actions .btn.sign-in:hover { background:#253044; }
+    .book-management-content { width:min(100%,820px); margin:0 auto; padding-top:24px; }
+    .management-heading { margin:0 0 22px; }
+    .management-heading .eyebrow {
+      margin:0 0 6px;
+      color:#64748b;
+      font:700 10px/1.4 "Plus Jakarta Sans",sans-serif;
+      letter-spacing:.12em;
+      text-transform:uppercase;
+    }
+    .management-heading h1 { margin:0; color:#111827; font-size:28px; font-weight:800; letter-spacing:-.05em; }
+    .management-subtitle { margin:5px 0 0; color:#64748b; font-size:12px; }
+    .book-management-shell .form-card,
+    .book-management-shell .detail-card {
+      max-width:none;
+      padding:0;
+      border:0;
+      border-radius:0;
+      background:transparent;
+      box-shadow:none;
+    }
+    .book-management-shell .form-card > .message {
+      border-color:#fecaca;
+      background:#fff1f2;
+      color:#991b1b;
+    }
+    .form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:17px 18px; }
+    .form-field { min-width:0; }
+    .form-field-wide { grid-column:1 / -1; }
+    .form-field label { display:block; margin:0 0 7px; color:#334155; font-size:.85rem; font-weight:600; }
+    .book-management-shell .form-field input,
+    .book-management-shell .form-field select,
+    .book-management-shell .form-field textarea {
+      display:block;
+      width:100%;
+      min-height:42px;
+      padding:10px 14px;
+      border:1px solid #e2e8f0;
+      border-radius:10px;
+      outline:none;
+      background:#fff;
+      color:#111827;
+      font:400 12px/1.5 "Plus Jakarta Sans",sans-serif;
+      transition:border-color .15s ease,box-shadow .15s ease;
+    }
+    .book-management-shell .form-field textarea { min-height:112px; resize:vertical; }
+    .book-management-shell .form-field input:focus,
+    .book-management-shell .form-field select:focus,
+    .book-management-shell .form-field textarea:focus {
+      border-color:#94a3b8;
+      box-shadow:0 0 0 3px rgba(148,163,184,.16);
+    }
+    .form-field.has-errors input,
+    .form-field.has-errors select,
+    .form-field.has-errors textarea { border-color:#fca5a5; }
+    .book-management-shell .form-field input[name="price"] { font-variant-numeric:tabular-nums; }
+    .price-input { position:relative; }
+    .price-input .currency-prefix { position:absolute; top:50%; left:14px; color:#64748b; font-size:12px; transform:translateY(-50%); pointer-events:none; }
+    .book-management-shell .price-input input { padding-left:31px; }
+    .field-errors { margin-top:6px; }
+    .book-management-shell .field-errors .errorlist,
+    .book-management-shell .non-field-errors .errorlist {
+      margin:0;
+      padding:7px 10px;
+      border:1px solid #fecaca;
+      border-radius:8px;
+      background:#fff1f2;
+      color:#991b1b;
+      font-size:11px;
+      list-style:none;
+    }
+    .non-field-errors { margin-bottom:15px; }
+    .book-management-shell .form-card .actions {
+      justify-content:flex-end;
+      margin-top:22px;
+      padding-top:16px;
+      border-top:1px solid #eef0f3;
+    }
+    .book-management-shell .form-card .actions .btn {
+      min-height:40px;
+      padding:9px 16px;
+      border:1px solid #111827;
+      border-radius:9px;
+      background:#111827;
+      color:#fff;
+      box-shadow:none;
+      font:600 12px/1.2 "Plus Jakarta Sans",sans-serif;
+    }
+    .book-management-shell .form-card .actions .btn:hover { background:#253044; transform:none; }
+    .book-management-shell .form-card .actions .btn.light {
+      border-color:#e2e8f0;
+      background:#fff;
+      color:#334155;
+    }
+    .book-management-shell .form-card .actions .btn.light:hover { background:#f8fafc; }
+    .book-management-shell .detail-card h2 { margin:0 0 4px; color:#111827; font-size:20px; letter-spacing:-.035em; }
+    .book-management-shell .detail-author { margin:0; color:#64748b; font-size:12px; }
+    .book-management-shell .detail-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:22px 0; }
+    .book-management-shell .detail-stat {
+      padding:15px 16px;
+      border:1px solid #e8edf2;
+      border-radius:12px;
+      background:#fff;
+    }
+    .book-management-shell .detail-stat span { margin-bottom:5px; color:#64748b; font-size:10px; }
+    .book-management-shell .detail-stat strong { color:#111827; font-size:13px; font-weight:700; }
+    .book-management-shell .detail-stat.price-stat { border-color:#fde5b1; background:#fffbeb; color:#92400e; }
+    .book-management-shell .price-stat strong { color:#92400e; font-variant-numeric:tabular-nums; }
+    .book-management-shell .description { margin-top:20px; padding-top:18px; border-top:1px solid #eef0f3; color:#475569; font-size:13px; }
+    .book-management-shell .description h3 { margin:0 0 8px; color:#334155; font-size:12px; }
+    .book-management-shell .description p { margin:0; }
+    .book-management-shell .detail-card .actions { justify-content:flex-start; }
+    .book-management-shell .detail-card .actions .btn.light { border:1px solid #e2e8f0; background:#fff; color:#334155; box-shadow:none; }
+    @media (max-width:700px) {
+      .shell.book-management-shell { padding:20px 16px; }
+      .book-management-shell nav { flex-wrap:wrap; row-gap:12px; }
+      .book-management-shell nav a.home { margin-right:auto; }
+      .book-management-shell .collection-nav { order:3; width:100%; margin:0; gap:22px; }
+      .book-management-shell .nav-actions { margin-left:auto; }
+      .book-management-shell .nav-actions .btn { padding:7px 9px; }
+      .book-management-content { padding-top:20px; }
+    }
+    @media (max-width:480px) {
+      .book-management-shell .nav-actions { gap:5px; }
+      .book-management-shell .nav-actions .btn { font-size:10px; }
+      .form-grid { grid-template-columns:1fr; gap:14px; }
+      .form-field-wide { grid-column:auto; }
+      .management-heading h1 { font-size:25px; }
+    }
+  </style>
 </head>
 <body>
   <main class="shell{% block shell_class %}{% endblock %}">

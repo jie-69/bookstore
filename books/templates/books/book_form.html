@@ -1,21 +1,80 @@
 {% extends "books/base.html" %}
 
 {% block title %}{{ page_title }}{% endblock %}
+{% block shell_class %} book-management-shell{% endblock %}
+
+{% block nav_links %}
+  <div class="collection-nav" aria-label="Collection navigation">
+    <a href="{% url 'books:list' %}">Collection</a>
+    <a href="{% url 'books:list' %}#book-table">Explore</a>
+    <a href="{% url 'books:list' %}#genre-filters">Categories</a>
+  </div>
+{% endblock %}
 
 {% block content %}
-  <section class="content-center">
-  <h1>{% if "Edit" in page_title %}{{ page_title }}{% else %}Book Details{% endif %}</h1>
+  <section class="book-management-content" aria-labelledby="book-form-heading">
+    <header class="management-heading">
+      <p class="eyebrow">Book Management</p>
+      <h1 id="book-form-heading">Book Details</h1>
+      <p class="management-subtitle">
+        {% if "Edit" in page_title %}Edit Book{% else %}Add New Book{% endif %}
+      </p>
+    </header>
 
-  <form method="post" class="form-card" novalidate>
-    {% csrf_token %}
-    {% if form.errors %}
-      <div class="message" role="alert" aria-live="polite">Please check the highlighted fields and correct the errors below.</div>
-    {% endif %}
-    {{ form.as_p }}
-    <div class="actions">
-      <button type="submit" class="btn">Save book</button>
-      <a class="btn light" href="{% url 'books:list' %}">Cancel</a>
-    </div>
-  </form>
+    <form method="post" class="form-card" novalidate>
+      {% csrf_token %}
+      {% if form.errors %}
+        <div class="message" role="alert" aria-live="polite">Please check the highlighted fields and correct the errors below.</div>
+      {% endif %}
+      {% if form.non_field_errors %}
+        <div class="non-field-errors" role="alert">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <div class="form-grid">
+        <div class="form-field{% if form.title.errors %} has-errors{% endif %}">
+          <label for="{{ form.title.id_for_label }}">Title</label>
+          {{ form.title }}
+          {% if form.title.errors %}<div class="field-errors" role="alert">{{ form.title.errors }}</div>{% endif %}
+        </div>
+        <div class="form-field{% if form.author.errors %} has-errors{% endif %}">
+          <label for="{{ form.author.id_for_label }}">Author</label>
+          {{ form.author }}
+          {% if form.author.errors %}<div class="field-errors" role="alert">{{ form.author.errors }}</div>{% endif %}
+        </div>
+        <div class="form-field{% if form.genre.errors %} has-errors{% endif %}">
+          <label for="{{ form.genre.id_for_label }}">Genre</label>
+          {{ form.genre }}
+          {% if form.genre.errors %}<div class="field-errors" role="alert">{{ form.genre.errors }}</div>{% endif %}
+        </div>
+        <div class="form-field{% if form.price.errors %} has-errors{% endif %}">
+          <label for="{{ form.price.id_for_label }}">Price</label>
+          <div class="price-input">
+            <span class="currency-prefix" aria-hidden="true">₱</span>
+            {{ form.price }}
+          </div>
+          {% if form.price.errors %}<div class="field-errors" role="alert">{{ form.price.errors }}</div>{% endif %}
+        </div>
+        <div class="form-field{% if form.published_date.errors %} has-errors{% endif %}">
+          <label for="{{ form.published_date.id_for_label }}">Published date</label>
+          {{ form.published_date }}
+          {% if form.published_date.errors %}<div class="field-errors" role="alert">{{ form.published_date.errors }}</div>{% endif %}
+        </div>
+        <div class="form-field{% if form.pages.errors %} has-errors{% endif %}">
+          <label for="{{ form.pages.id_for_label }}">Pages</label>
+          {{ form.pages }}
+          {% if form.pages.errors %}<div class="field-errors" role="alert">{{ form.pages.errors }}</div>{% endif %}
+        </div>
+        <div class="form-field form-field-wide{% if form.description.errors %} has-errors{% endif %}">
+          <label for="{{ form.description.id_for_label }}">Description</label>
+          {{ form.description }}
+          {% if form.description.errors %}<div class="field-errors" role="alert">{{ form.description.errors }}</div>{% endif %}
+        </div>
+      </div>
+
+      <div class="actions">
+        <a class="btn light" href="{% url 'books:list' %}">Cancel</a>
+        <button type="submit" class="btn">Save book</button>
+      </div>
+    </form>
   </section>
 {% endblock %}

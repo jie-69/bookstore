@@ -1,34 +1,51 @@
 {% extends "books/base.html" %}
+{% load humanize %}
 
 {% block title %}{{ book.title }}{% endblock %}
+{% block shell_class %} book-management-shell{% endblock %}
+
+{% block nav_links %}
+  <div class="collection-nav" aria-label="Collection navigation">
+    <a href="{% url 'books:list' %}">Collection</a>
+    <a href="{% url 'books:list' %}#book-table">Explore</a>
+    <a href="{% url 'books:list' %}#genre-filters">Categories</a>
+  </div>
+{% endblock %}
 
 {% block content %}
-  <section class="content-center">
-  <p class="eyebrow">Book details</p>
-  <section class="detail-card">
-    <h1>{{ book.title }}</h1>
-    <p class="detail-author">by {{ book.author }}</p>
+  <section class="book-management-content" aria-labelledby="book-details-heading">
+    <header class="management-heading">
+      <p class="eyebrow">Book Management</p>
+      <h1 id="book-details-heading">Book Details</h1>
+    </header>
 
-    <div class="detail-grid">
-      <div class="detail-stat"><span>Genre</span><strong>{{ book.get_genre_display }}</strong></div>
-      <div class="detail-stat"><span>Published</span><strong>{{ book.published_date|default:"Unknown" }}</strong></div>
-      <div class="detail-stat"><span>Pages</span><strong>{{ book.pages|default:"Unknown" }}</strong></div>
-      <div class="detail-stat price-stat"><span>Price</span><strong>{{ book.price }}</strong></div>
-    </div>
+    <article class="detail-card" id="book-info">
+      <h2>{{ book.title }}</h2>
+      <p class="detail-author">by {{ book.author }}</p>
 
-    {% if book.description %}
-      <div class="description">{{ book.description|linebreaksbr }}</div>
-    {% endif %}
+      <div class="detail-grid">
+        <div class="detail-stat"><span>Genre</span><strong>{{ book.get_genre_display }}</strong></div>
+        <div class="detail-stat"><span>Published date</span><strong>{{ book.published_date|default:"Unknown" }}</strong></div>
+        <div class="detail-stat"><span>Pages</span><strong>{{ book.pages|default:"Unknown" }}</strong></div>
+        <div class="detail-stat price-stat"><span>Price</span><strong>₱{{ book.price|floatformat:2|intcomma }}</strong></div>
+      </div>
 
-    <div class="actions">
-      {% if request.user.is_staff %}
-        <a class="btn" href="{% url 'books:update' book.pk %}">Edit book</a>
+      {% if book.description %}
+        <div class="description">
+          <h3>Description</h3>
+          <p>{{ book.description|linebreaksbr }}</p>
+        </div>
       {% endif %}
-      <a class="btn light" href="{% url 'books:list' %}">Back to all books</a>
-      {% if request.user.is_staff %}
-        <a class="btn danger" href="{% url 'books:delete' book.pk %}">Delete</a>
-      {% endif %}
-    </div>
-  </section>
+
+      <div class="actions">
+        {% if request.user.is_staff %}
+          <a class="btn" href="{% url 'books:update' book.pk %}">Edit book</a>
+        {% endif %}
+        <a class="btn light" href="{% url 'books:list' %}">Back to all books</a>
+        {% if request.user.is_staff %}
+          <a class="btn danger" href="{% url 'books:delete' book.pk %}">Delete</a>
+        {% endif %}
+      </div>
+    </article>
   </section>
 {% endblock %}
