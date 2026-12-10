@@ -7,7 +7,7 @@
 {% block nav_links %}
   <div class="collection-nav" aria-label="Collection navigation">
     <a href="{% url 'books:list' %}">Collection</a>
-    <a href="#book-table">Explore</a>
+    <a href="{% url 'explore:list' %}">Explore</a>
     <a href="#genre-filters">Categories</a>
   </div>
 {% endblock %}

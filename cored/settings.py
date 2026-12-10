@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'books.apps.BooksConfig',
     'borrowings.apps.BorrowingsConfig',
+    'explore.apps.ExploreConfig',
 ]
 
 MIDDLEWARE = [

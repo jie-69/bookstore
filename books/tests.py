@@ -88,6 +88,11 @@ class RoleNavigationTests(TestCase):
         self.assertNotContains(response, "Borrow books")
         self.assertNotContains(response, "Review requests")
 
+    def test_collection_explore_link_opens_explore_module(self):
+        response = self.client.get(self.collection_url)
+
+        self.assertContains(response, f'href="{reverse("explore:list")}"')
+
     def test_collection_search_matches_genre_labels(self):
         Book.objects.create(title="Space Stories", author="A. Writer", genre="science")
 

@@ -1,0 +1,169 @@
+{% extends "books/base.html" %}
+{% load humanize %}
+
+{% block title %}Explore Books · Bookstore{% endblock %}
+{% block shell_class %} book-management-shell explore-shell{% endblock %}
+
+{% block nav_links %}
+  <div class="collection-nav" aria-label="Bookstore navigation">
+    <a href="{% url 'books:list' %}">Collection</a>
+    <a href="{% url 'explore:list' %}" aria-current="page">Explore</a>
+    <a href="{% url 'borrowings:list' %}">Borrow</a>
+    <a href="{% if request.user.is_authenticated and request.user.is_staff %}{% url 'borrowings:pending_requests' %}{% elif request.user.is_authenticated and request.user.email %}{% url 'borrowings:my_requests' request.user.email %}{% else %}{% url 'login' %}{% endif %}">Requests</a>
+  </div>
+{% endblock %}
+
+{% block content %}
+  <style>
+    .explore-shell { padding-bottom:24px; }
+    .explore-content { width:min(100%,920px); margin:0 auto; padding-top:24px; }
+    .explore-heading { margin:0 0 18px; }
+    .explore-heading .eyebrow {
+      margin:0 0 6px;
+      color:#64748b;
+      font:700 10px/1.4 "Plus Jakarta Sans",sans-serif;
+      letter-spacing:.12em;
+      text-transform:uppercase;
+    }
+    .explore-heading h1 { margin:0; color:#111827; font-size:28px; font-weight:800; letter-spacing:-.05em; }
+    .explore-heading p:last-child { margin:7px 0 0; color:#64748b; font-size:12px; }
+    .explore-search { position:relative; margin:0 0 13px; }
+    .explore-search svg { position:absolute; top:50%; left:13px; width:15px; height:15px; color:#64748b; transform:translateY(-50%); pointer-events:none; }
+    .explore-shell .explore-search input {
+      width:100%;
+      height:42px;
+      padding:0 14px 0 38px;
+      border:1px solid #e2e8f0;
+      border-radius:10px;
+      background:#fff;
+      color:#111827;
+      font:400 12px/1.4 "Plus Jakarta Sans",sans-serif;
+      outline:none;
+    }
+    .explore-shell .explore-search input::placeholder { color:#94a3b8; }
+    .explore-shell .explore-search input:focus { border-color:#94a3b8; box-shadow:0 0 0 3px rgba(148,163,184,.16); }
+    .explore-filters { display:flex; flex-wrap:wrap; gap:7px; margin:0 0 16px; }
+    .explore-filter {
+      min-height:28px;
+      padding:5px 10px;
+      border:1px solid #e5e7eb;
+      border-radius:99px;
+      background:#fff;
+      color:#334155;
+      font:600 10px/1.3 "Plus Jakarta Sans",sans-serif;
+      text-decoration:none;
+      transition:background .15s ease,color .15s ease,border-color .15s ease;
+    }
+    .explore-filter:hover { border-color:#cbd5e1; }
+    .explore-filter.is-active { border-color:#111827; background:#111827; color:#fff; }
+    .explore-filter-count { margin-left:3px; opacity:.72; }
+    .explore-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    .explore-card { min-width:0; padding:16px; border:1px solid #e8edf2; border-radius:12px; background:#fff; transition:border-color .15s ease,box-shadow .15s ease,transform .15s ease; }
+    .explore-card:hover { border-color:#d6dde5; box-shadow:0 8px 18px rgba(15,23,42,.05); transform:translateY(-1px); }
+    .explore-card-top { display:flex; align-items:flex-start; gap:12px; }
+    .explore-cover { display:grid; width:42px; height:56px; flex:0 0 42px; place-items:center; border-radius:4px 8px 8px 4px; background:linear-gradient(145deg,#f8c46b,#d99035); box-shadow:inset 4px 0 rgba(255,255,255,.42),0 3px 7px rgba(15,23,42,.12); color:#fff; font-size:17px; font-weight:800; }
+    .explore-cover.cover-science { background:linear-gradient(145deg,#8fc6f4,#4388c5); }
+    .explore-cover.cover-history { background:linear-gradient(145deg,#f4d779,#c99a32); }
+    .explore-cover.cover-kids { background:linear-gradient(145deg,#91dec1,#35a77d); }
+    .explore-card-heading { min-width:0; flex:1; }
+    .explore-card-heading h2 { overflow:hidden; margin:1px 0 3px; color:#111827; font-size:15px; font-weight:800; letter-spacing:-.035em; text-overflow:ellipsis; white-space:nowrap; }
+    .explore-card-heading h2 a { color:inherit; text-decoration:none; }
+    .explore-author { margin:0; color:#64748b; font-size:11px; }
+    .explore-badge { display:inline-block; margin-top:8px; padding:4px 8px; border-radius:99px; background:#fff4db; color:#9a5b05; font-size:9px; font-weight:700; }
+    .explore-badge.badge-trending { background:#e6f2ff; color:#245b8f; }
+    .explore-badge.badge-classic { background:#fff0bd; color:#815e08; }
+    .explore-badge.badge-new-arrival { background:#d8f6ec; color:#176b51; }
+    .explore-card-meta { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:14px; }
+    .explore-genre { display:inline-block; padding:4px 8px; border-radius:99px; font-size:9px; font-weight:600; white-space:nowrap; }
+    .explore-genre-nonfiction { background:#e9edf2; color:#334155; }
+    .explore-genre-science { background:#dceeff; color:#245b8f; }
+    .explore-genre-history { background:#fff0bd; color:#815e08; }
+    .explore-genre-fiction { background:#f1e4fb; color:#704293; }
+    .explore-genre-kids { background:#d8f6ec; color:#176b51; }
+    .explore-price { color:#111827; font-size:12px; font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .explore-blurb { min-height:38px; margin:11px 0 13px; color:#64748b; font-size:10px; line-height:1.65; }
+    .explore-card-actions { display:flex; flex-wrap:wrap; gap:7px; }
+    .explore-card-actions a { display:inline-flex; min-height:31px; align-items:center; justify-content:center; padding:7px 10px; border:1px solid #e2e8f0; border-radius:8px; color:#334155; font-size:10px; font-weight:600; text-decoration:none; transition:background .15s ease; }
+    .explore-card-actions a:hover { background:#f8fafc; }
+    .explore-card-actions a.borrow-cta { border-color:#111827; background:#111827; color:#fff; }
+    .explore-card-actions a.borrow-cta:hover { background:#253044; }
+    .explore-empty { padding:24px 16px; border:1px dashed #cbd5e1; border-radius:10px; background:#f8fafc; color:#64748b; text-align:center; }
+    .explore-empty p { margin:0 0 12px; font-size:12px; }
+    .explore-empty a { color:#334155; font-size:11px; font-weight:600; }
+    .explore-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-top:13px; color:#64748b; font-size:10px; }
+    .explore-footer p { margin:0; }
+    .explore-footer a { color:#334155; font-weight:700; text-decoration:none; }
+    .explore-footer a:hover { text-decoration:underline; text-underline-offset:3px; }
+    @media (max-width:700px) {
+      .explore-content { padding-top:20px; }
+      .explore-heading h1 { font-size:25px; }
+    }
+    @media (max-width:520px) {
+      .explore-grid { grid-template-columns:1fr; }
+      .explore-heading p:last-child { max-width:34ch; }
+    }
+  </style>
+
+  <section class="explore-content" aria-labelledby="explore-heading">
+    <header class="explore-heading">
+      <p class="eyebrow">Discover &amp; curated picks</p>
+      <h1 id="explore-heading">Explore Books</h1>
+      <p>Browse featured titles, staff picks, and trending genres across the bookstore.</p>
+    </header>
+
+    <form class="explore-search" method="get" role="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <circle cx="10.8" cy="10.8" r="6.3"></circle>
+        <path d="m15.5 15.5 4 4"></path>
+      </svg>
+      <input type="search" name="q" value="{{ query }}" placeholder="Search featured books, authors, or topics..." aria-label="Search featured books, authors, or topics">
+      {% if active_filter != "all" %}<input type="hidden" name="filter" value="{{ active_filter }}">{% endif %}
+    </form>
+
+    <nav class="explore-filters" aria-label="Filter explore picks">
+      {% for filter in filters %}
+        <a class="explore-filter{% if active_filter == filter.key %} is-active{% endif %}"
+           href="?filter={{ filter.key }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}"
+           {% if active_filter == filter.key %}aria-current="page"{% endif %}>
+          {{ filter.label }} <span class="explore-filter-count">({{ filter.count }})</span>
+        </a>
+      {% endfor %}
+    </nav>
+
+    {% if picks %}
+      <div class="explore-grid">
+        {% for pick in picks %}
+          <article class="explore-card">
+            <div class="explore-card-top">
+              <span class="explore-cover cover-{{ pick.book.genre }}" aria-hidden="true">{{ pick.book.title|first|upper }}</span>
+              <div class="explore-card-heading">
+                <h2><a href="{% url 'books:detail' pick.book.pk %}">{{ pick.book.title }}</a></h2>
+                <p class="explore-author">by {{ pick.book.author }}</p>
+                <span class="explore-badge badge-{{ pick.badge|slugify }}">{{ pick.badge }}</span>
+              </div>
+            </div>
+            <div class="explore-card-meta">
+              <span class="explore-genre explore-genre-{{ pick.book.genre }}">{{ pick.book.get_genre_display }}</span>
+              <span class="explore-price">₱{{ pick.book.price|floatformat:2|intcomma }}</span>
+            </div>
+            <p class="explore-blurb">{{ pick.blurb }}</p>
+            <div class="explore-card-actions">
+              <a href="{% url 'books:detail' pick.book.pk %}">View details</a>
+              <a class="borrow-cta" href="{% url 'borrowings:request' pick.book.pk %}">Request to borrow</a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="explore-empty">
+        <p>No curated picks match your search or filter.</p>
+        <a href="{% url 'explore:list' %}">Show all picks</a>
+      </div>
+    {% endif %}
+
+    <footer class="explore-footer">
+      <p>Showing {{ picks|length }} curated pick{{ picks|length|pluralize }}</p>
+      <a href="{% url 'books:list' %}">Browse all books &rarr;</a>
+    </footer>
+  </section>
+{% endblock %}

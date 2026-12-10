@@ -18,6 +18,7 @@ urlpatterns = [
         LogoutView.as_view(next_page="books:list"),
         name="logout",
     ),
+    path("explore/", include("explore.urls")),
     path("borrow/", include("borrowings.urls")),
     path("", include("books.urls")),
 ]
