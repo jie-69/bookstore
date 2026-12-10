@@ -13,7 +13,15 @@ def book_list(request):
     query = request.GET.get("q", "").strip()
     books = Book.objects.all()
     if query:
-        books = books.filter(Q(title__icontains=query) | Q(author__icontains=query))
+        normalized_query = query.casefold().replace("-", "").replace(" ", "")
+        genre_matches = Q(genre__icontains=query) | Q(genre__icontains=normalized_query)
+        for genre, label in Book.GENRE_CHOICES:
+            normalized_label = label.casefold().replace("-", "").replace(" ", "")
+            if normalized_query in normalized_label:
+                genre_matches |= Q(genre=genre)
+        books = books.filter(
+            Q(title__icontains=query) | Q(author__icontains=query) | genre_matches
+        )
     return render(request, "borrowings/book_list.html", {"books": books, "query": query})
 
 

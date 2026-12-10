@@ -6,6 +6,25 @@ from books.models import Book
 from .models import BorrowRequest
 
 
+class BorrowCatalogTests(TestCase):
+    def test_catalog_searches_genres_and_preserves_book_and_request_links(self):
+        science_book = Book.objects.create(
+            title="Science Book",
+            author="A. Writer",
+            genre="science",
+        )
+        Book.objects.create(title="Fiction Book", author="B. Writer", genre="fiction")
+
+        response = self.client.get(reverse("borrowings:list"), {"q": "Science"})
+
+        self.assertContains(response, "Science Book")
+        self.assertNotContains(response, "Fiction Book")
+        self.assertContains(response, reverse("books:detail", args=[science_book.pk]))
+        self.assertContains(response, reverse("borrowings:request", args=[science_book.pk]))
+        self.assertContains(response, "Request to borrow")
+        self.assertContains(response, "Find your next read")
+
+
 class BorrowRequestAdminTests(TestCase):
     def setUp(self):
         user_model = get_user_model()
