@@ -56,6 +56,48 @@ class BorrowFormTests(TestCase):
         self.assertContains(response, "Enter a valid email address.")
 
 
+class MyRequestsViewTests(TestCase):
+    def setUp(self):
+        self.book = Book.objects.create(title="Request Book", author="A. Writer")
+        self.request = BorrowRequest.objects.create(
+            book=self.book,
+            borrower_name="Alex Borrower",
+            borrower_email="alex@example.com",
+        )
+        self.url = reverse("borrowings:my_requests", args=["alex@example.com"])
+
+    def test_request_list_shows_email_count_status_and_book_detail_link(self):
+        response = self.client.get(self.url)
+
+        self.assertContains(response, "Requests for alex@example.com")
+        self.assertContains(response, "Your borrowing requests")
+        self.assertContains(response, "1 request")
+        self.assertContains(response, "Request Book")
+        self.assertContains(response, "Pending")
+        self.assertContains(response, reverse("books:detail", args=[self.book.pk]))
+
+    def test_empty_request_list_shows_browse_books_link(self):
+        self.request.delete()
+
+        response = self.client.get(self.url)
+
+        self.assertContains(response, "No borrowing requests found for this email.")
+        self.assertContains(response, reverse("borrowings:list"))
+        self.assertContains(response, "0 requests")
+
+    def test_success_message_displays_on_request_list(self):
+        response = self.client.post(
+            reverse("borrowings:request", args=[self.book.pk]),
+            {"borrower_name": "Alex Borrower", "borrower_email": "alex@example.com"},
+            follow=True,
+        )
+
+        self.assertContains(response, "Your request for")
+        self.assertContains(response, "Request Book")
+        self.assertContains(response, "was submitted.")
+        self.assertContains(response, 'class="message"')
+
+
 class BorrowRequestAdminTests(TestCase):
     def setUp(self):
         user_model = get_user_model()
