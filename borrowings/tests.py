@@ -25,6 +25,37 @@ class BorrowCatalogTests(TestCase):
         self.assertContains(response, "Find your next read")
 
 
+class BorrowFormTests(TestCase):
+    def test_request_form_keeps_book_summary_fields_csrf_and_back_link(self):
+        book = Book.objects.create(
+            title="Science Book",
+            author="A. Writer",
+            genre="science",
+        )
+        request_url = reverse("borrowings:request", args=[book.pk])
+
+        response = self.client.get(request_url)
+
+        self.assertContains(response, "Request this book")
+        self.assertContains(response, "Science Book")
+        self.assertContains(response, "by A. Writer")
+        self.assertContains(response, "Science")
+        self.assertContains(response, 'name="borrower_name"')
+        self.assertContains(response, 'name="borrower_email"')
+        self.assertContains(response, "csrfmiddlewaretoken")
+        self.assertContains(response, reverse("borrowings:list"))
+
+    def test_request_form_displays_validation_errors(self):
+        book = Book.objects.create(title="Validation Book", author="A. Writer")
+        request_url = reverse("borrowings:request", args=[book.pk])
+
+        response = self.client.post(request_url, {"borrower_name": "", "borrower_email": "invalid"})
+
+        self.assertContains(response, "Please check the highlighted fields")
+        self.assertContains(response, "This field is required.")
+        self.assertContains(response, "Enter a valid email address.")
+
+
 class BorrowRequestAdminTests(TestCase):
     def setUp(self):
         user_model = get_user_model()

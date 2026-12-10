@@ -1,3 +1,126 @@
 {% extends "borrowings/base.html" %}
 {% block borrowing_title %}Request {{ book.title }} · Bookstore{% endblock %}
-{% block content %}<section class="content-center"><p class="eyebrow">Borrow request</p><h1>Request this book</h1><div class="detail-card"><h2>{{ book.title }}</h2><p class="detail-author">by {{ book.author }}</p><form method="post">{% csrf_token %}<div class="form-card">{{ form.as_p }}<div class="actions"><button class="btn" type="submit">Send request</button><a class="btn light" href="{% url 'borrowings:list' %}">Back to books</a></div></div></form></div></section>{% endblock %}
+{% block shell_class %} book-management-shell{% endblock %}
+
+{% block nav_links %}
+  <div class="collection-nav" aria-label="Collection navigation">
+    <a href="{% url 'books:list' %}">Collection</a>
+    <a href="{% url 'borrowings:list' %}">Borrow</a>
+    <a href="{% if request.user.is_authenticated and request.user.email %}{% url 'borrowings:my_requests' request.user.email %}{% else %}{% url 'login' %}{% endif %}">Requests</a>
+  </div>
+{% endblock %}
+
+{% block content %}
+  <style>
+    .borrow-request { width:min(100%,820px); margin:0 auto; padding-top:24px; }
+    .borrow-request-heading { margin:0 0 20px; }
+    .borrow-request-heading .eyebrow {
+      margin:0 0 6px;
+      color:#64748b;
+      font:700 10px/1.4 "Plus Jakarta Sans",sans-serif;
+      letter-spacing:.12em;
+      text-transform:uppercase;
+    }
+    .borrow-request-heading h1 { margin:0; color:#111827; font-size:28px; font-weight:800; letter-spacing:-.05em; }
+    .borrow-request-heading p:last-child { margin:7px 0 0; color:#64748b; font-size:12px; }
+    .book-summary {
+      display:flex;
+      align-items:center;
+      gap:14px;
+      margin-bottom:22px;
+      padding:16px 20px;
+      border:1px solid #e2e8f0;
+      border-radius:14px;
+      background:#f8fafc;
+    }
+    .request-book-cover {
+      display:grid;
+      width:42px;
+      height:48px;
+      flex:0 0 42px;
+      place-items:center;
+      border-radius:7px;
+      background:#f59e0b;
+      box-shadow:inset 4px 0 rgba(255,255,255,.5),0 2px 5px rgba(15,23,42,.12);
+      color:#fff;
+    }
+    .request-book-cover svg { width:21px; height:21px; }
+    .book-summary-content { min-width:0; flex:1; }
+    .book-summary-title { overflow:hidden; margin:0; color:#111827; font-size:14px; font-weight:700; text-overflow:ellipsis; white-space:nowrap; }
+    .book-summary-author { margin:4px 0 0; color:#64748b; font-size:11px; }
+    .request-genre { flex:0 0 auto; padding:5px 9px; border-radius:99px; font-size:9px; font-weight:650; white-space:nowrap; }
+    .request-genre-fiction { background:#f1e4fb; color:#704293; }
+    .request-genre-nonfiction { background:#e9edf2; color:#334155; }
+    .request-genre-science { background:#dceeff; color:#245b8f; }
+    .request-genre-history { background:#fff0bd; color:#815e08; }
+    .request-genre-kids { background:#d8f6ec; color:#176b51; }
+    .request-form { margin:0; }
+    .request-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:17px 18px; }
+    .request-form .form-field label { font-size:.85rem; }
+    .request-form .form-field input {
+      min-height:44px;
+      font-size:12px;
+    }
+    .request-form .form-field.has-errors input { border-color:#fca5a5; }
+    .request-form .form-field input:focus { border-color:#94a3b8; box-shadow:0 0 0 3px rgba(148,163,184,.16); }
+    .request-form > .message { border-color:#fecaca; background:#fff1f2; color:#991b1b; }
+    .request-form .actions { justify-content:flex-start; margin-top:22px; }
+    @media (max-width:700px) { .borrow-request { padding-top:20px; } }
+    @media (max-width:520px) {
+      .borrow-request-heading h1 { font-size:25px; }
+      .book-summary { gap:11px; padding:14px; }
+      .request-genre { padding:5px 7px; }
+      .request-form-grid { grid-template-columns:1fr; gap:14px; }
+    }
+  </style>
+
+  <section class="borrow-request" aria-labelledby="borrow-request-heading">
+    <header class="borrow-request-heading">
+      <p class="eyebrow">Borrow request</p>
+      <h1 id="borrow-request-heading">Request this book</h1>
+      <p>Fill in your details below to submit a borrowing request.</p>
+    </header>
+
+    <section class="book-summary" aria-label="Book summary">
+      <span class="request-book-cover" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v16H7.5A2.5 2.5 0 0 0 5 21.5v-16Z"></path>
+          <path d="M5 5.5v16M9 7h6"></path>
+        </svg>
+      </span>
+      <div class="book-summary-content">
+        <h2 class="book-summary-title">{{ book.title }}</h2>
+        <p class="book-summary-author">by {{ book.author }}</p>
+      </div>
+      <span class="request-genre request-genre-{{ book.genre }}" data-genre="{{ book.genre }}">{{ book.get_genre_display }}</span>
+    </section>
+
+    <form method="post" class="form-card request-form" novalidate>
+      {% csrf_token %}
+      {% if form.errors %}
+        <div class="message" role="alert" aria-live="polite">Please check the highlighted fields and correct the errors below.</div>
+      {% endif %}
+      {% if form.non_field_errors %}
+        <div class="non-field-errors" role="alert">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <div class="request-form-grid">
+        <div class="form-field{% if form.borrower_name.errors %} has-errors{% endif %}">
+          <label for="{{ form.borrower_name.id_for_label }}">Your name</label>
+          {{ form.borrower_name }}
+          {% if form.borrower_name.errors %}<div class="field-errors" role="alert">{{ form.borrower_name.errors }}</div>{% endif %}
+        </div>
+        <div class="form-field{% if form.borrower_email.errors %} has-errors{% endif %}">
+          <label for="{{ form.borrower_email.id_for_label }}">Email address</label>
+          {{ form.borrower_email }}
+          {% if form.borrower_email.errors %}<div class="field-errors" role="alert">{{ form.borrower_email.errors }}</div>{% endif %}
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" type="submit">Send request</button>
+        <a class="btn light" href="{% url 'borrowings:list' %}">Back to books</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}
