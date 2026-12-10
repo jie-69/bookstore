@@ -25,7 +25,7 @@ class RoleNavigationTests(TestCase):
         response = self.client.get(self.collection_url)
 
         self.assertContains(response, "Review requests")
-        self.assertContains(response, "Add a book")
+        self.assertContains(response, "+ Add Book")
         self.assertContains(response, "Sign out")
         self.assertNotContains(response, "Borrow books")
 
@@ -68,5 +68,14 @@ class RoleNavigationTests(TestCase):
         response = self.client.get(self.collection_url)
 
         self.assertContains(response, "Sign in")
+        self.assertContains(response, "+ Add Book")
         self.assertNotContains(response, "Borrow books")
         self.assertNotContains(response, "Review requests")
+
+    def test_collection_search_matches_genre_labels(self):
+        Book.objects.create(title="Space Stories", author="A. Writer", genre="science")
+
+        response = self.client.get(self.collection_url, {"q": "Science"})
+
+        self.assertContains(response, "Space Stories")
+        self.assertNotContains(response, "Example Book")

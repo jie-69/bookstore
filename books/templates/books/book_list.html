@@ -1,52 +1,315 @@
 {% extends "books/base.html" %}
+{% load humanize %}
 
 {% block title %}All books{% endblock %}
+{% block shell_class %} book-list-shell{% endblock %}
+
+{% block nav_links %}
+  <div class="collection-nav" aria-label="Collection navigation">
+    <a href="{% url 'books:list' %}">Collection</a>
+    <a href="#book-table">Explore</a>
+    <a href="#genre-filters">Categories</a>
+  </div>
+{% endblock %}
 
 {% block content %}
-  <div class="page-heading collection-heading">
-    <div>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+    .shell.book-list-shell {
+      width: min(100%, 1040px);
+      min-height: 0;
+      padding: 28px 36px 24px;
+      border: 1px solid rgba(255,255,255,.92);
+      border-radius: 20px;
+      background: #fff;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      box-shadow: 0 24px 60px rgba(25,35,32,.14), 0 4px 14px rgba(25,35,32,.06);
+      color: #111827;
+      font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .book-list-shell nav {
+      min-height: 54px;
+      margin: -4px 0 0;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #eef0f3;
+    }
+    .book-list-shell nav a.home {
+      flex: 0 0 auto;
+      gap: 10px;
+      color: #111827;
+      font: 800 17px/1.2 "Plus Jakarta Sans", sans-serif;
+      letter-spacing: -.04em;
+    }
+    .book-list-shell nav a.home::before {
+      width: 36px;
+      height: 36px;
+      flex-basis: 36px;
+      border-radius: 10px;
+      background: #f59e0b;
+      box-shadow: 0 4px 10px rgba(245,158,11,.25);
+    }
+    .book-list-shell nav a.home::after { margin-left: 12px; }
+    .collection-nav { display:flex; align-items:center; gap:26px; margin-right:auto; margin-left:28px; }
+    .collection-nav a { color:#64748b; font-size:12px; font-weight:600; text-decoration:none; transition:color .15s ease; }
+    .collection-nav a:hover { color:#111827; }
+    .book-list-shell .nav-actions { gap:9px; }
+    .book-list-shell .nav-actions .btn {
+      min-height:36px;
+      padding:8px 12px;
+      border:1px solid #e2e8f0;
+      border-radius:8px;
+      background:#fff;
+      color:#111827;
+      box-shadow:none;
+      font:600 11px/1.2 "Plus Jakarta Sans", sans-serif;
+      text-decoration:none;
+    }
+    .book-list-shell .nav-actions .btn:hover { background:#f8fafc; transform:none; }
+    .book-list-shell .nav-actions form .btn { border-color:#111827; background:#111827; color:#fff; }
+    .book-list-shell .nav-actions form .btn:hover { background:#253044; }
+    .book-list-shell .nav-actions .btn.sign-in { border-color:#111827; background:#111827; color:#fff; }
+    .book-list-shell .nav-actions .btn.sign-in:hover { background:#253044; }
+    .book-list-shell > .message { margin-top:16px; }
+    .book-collection { padding-top:18px; }
+    .collection-heading { margin:0 0 16px; text-align:left; }
+    .collection-heading .eyebrow {
+      margin:0 0 5px;
+      color:#64748b;
+      font:700 10px/1.4 "Plus Jakarta Sans",sans-serif;
+      letter-spacing:.12em;
+    }
+    .collection-title-row { display:flex; align-items:center; gap:11px; }
+    .collection-title { margin:0; color:#111827; font-size:25px; font-weight:800; letter-spacing:-.055em; line-height:1.25; }
+    .book-count { padding:5px 9px; border-radius:99px; background:#fff4db; color:#9a5b05; font-size:10px; font-weight:700; white-space:nowrap; }
+    .book-search { position:relative; margin:0 0 13px; }
+    .book-search svg { position:absolute; top:50%; left:12px; width:15px; height:15px; color:#64748b; transform:translateY(-50%); pointer-events:none; }
+    .book-search input {
+      width:100%;
+      height:40px;
+      padding:0 14px 0 36px;
+      border:1px solid #e2e8f0;
+      border-radius:9px;
+      background:#fff;
+      color:#111827;
+      font:400 11px/1.4 "Plus Jakarta Sans",sans-serif;
+      box-shadow:0 1px 2px rgba(15,23,42,.02);
+    }
+    .book-search input::placeholder { color:#94a3b8; }
+    .book-search input:focus { border-color:#cbd5e1; box-shadow:0 0 0 3px rgba(148,163,184,.14); }
+    .genre-filters { display:flex; flex-wrap:wrap; gap:7px; margin:0 0 16px; }
+    .genre-filter {
+      min-height:27px;
+      padding:5px 10px;
+      border:1px solid #e5e7eb;
+      border-radius:99px;
+      background:#fff;
+      color:#334155;
+      cursor:pointer;
+      font:600 10px/1.3 "Plus Jakarta Sans",sans-serif;
+      transition:background .15s ease,color .15s ease,border-color .15s ease;
+    }
+    .genre-filter:hover { border-color:#cbd5e1; }
+    .genre-filter.is-active { border-color:#111827; background:#111827; color:#fff; }
+    .genre-filter-count { margin-left:3px; opacity:.72; }
+    .table-wrap { overflow-x:auto; border:1px solid #e2e8f0; border-radius:10px; }
+    .book-table { width:100%; min-width:630px; border-collapse:collapse; }
+    .book-table th {
+      padding:10px 12px;
+      border-bottom:1px solid #e8edf2;
+      background:#f8fafc;
+      color:#64748b;
+      font:700 9px/1.3 "Plus Jakarta Sans",sans-serif;
+      letter-spacing:.07em;
+      text-align:left;
+      white-space:nowrap;
+    }
+    .book-table td {
+      height:39px;
+      padding:7px 12px;
+      border-bottom:1px solid #f1f5f9;
+      color:#334155;
+      font:500 11px/1.4 "Plus Jakarta Sans",sans-serif;
+      vertical-align:middle;
+    }
+    .book-table tbody tr:last-child td { border-bottom:0; }
+    .book-table tbody tr { transition:background .14s ease; }
+    .book-table tbody tr:hover { background:#f8fafc; }
+    .book-table .price-heading,.book-table .price-cell { text-align:right; }
+    .book-table .action-heading,.book-table .action-cell { width:74px; text-align:center; }
+    .sort-mark { margin-left:3px; color:#94a3b8; font-size:11px; font-weight:500; letter-spacing:0; }
+    .book-title-cell { display:flex; align-items:center; gap:8px; min-width:0; }
+    .book-cover { width:8px; height:13px; flex:0 0 8px; border-radius:1px 2px 2px 1px; background:#d99035; box-shadow:inset 2px 0 rgba(255,255,255,.48),0 1px 2px rgba(15,23,42,.15); }
+    .book-cover.cover-2 { background:#c85b57; }
+    .book-cover.cover-3 { background:#d4a84e; }
+    .book-cover.cover-4 { background:#7e75bc; }
+    .book-title-cell a { overflow:hidden; color:#111827; font-weight:700; text-decoration:none; text-overflow:ellipsis; white-space:nowrap; }
+    .book-title-cell a:hover { text-decoration:underline; text-underline-offset:2px; }
+    .author-cell { color:#475569 !important; }
+    .genre-badge { display:inline-block; padding:3px 8px; border-radius:99px; font-size:9px; font-weight:600; white-space:nowrap; }
+    .genre-nonfiction { background:#e9edf2; color:#334155; }
+    .genre-science { background:#dceeff; color:#245b8f; }
+    .genre-history { background:#fff0bd; color:#815e08; }
+    .genre-fiction { background:#f1e4fb; color:#704293; }
+    .genre-kids { background:#d8f6ec; color:#176b51; }
+    .price-cell { color:#111827 !important; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .action-menu { position:relative; display:inline-block; }
+    .action-menu summary { width:28px; height:25px; display:grid; place-items:center; border-radius:6px; color:#64748b; cursor:pointer; font-weight:700; letter-spacing:1px; list-style:none; }
+    .action-menu summary::-webkit-details-marker { display:none; }
+    .action-menu summary:hover,.action-menu[open] summary { background:#eef2f6; color:#111827; }
+    .action-menu-popover { position:absolute; z-index:2; top:calc(100% + 3px); right:0; display:grid; min-width:112px; padding:4px; border:1px solid #e2e8f0; border-radius:8px; background:#fff; box-shadow:0 8px 20px rgba(15,23,42,.12); text-align:left; }
+    .action-menu-popover a { padding:7px 8px; border-radius:5px; color:#334155; font-size:10px; text-decoration:none; }
+    .action-menu-popover a:hover { background:#f8fafc; }
+    .action-menu-popover a.delete-link { color:#b42318; }
+    .empty-state { padding:24px 16px; border:1px dashed #cbd5e1; border-radius:10px; background:#f8fafc; color:#64748b; text-align:center; }
+    .empty-state p { margin:0 0 12px; font-size:12px; }
+    .empty-state .btn { min-height:34px; padding:8px 12px; font-size:11px; }
+    .collection-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-top:12px; color:#64748b; font-size:10px; }
+    .collection-footer p { margin:0; }
+    @media (max-width:700px) {
+      .shell.book-list-shell { padding:20px 16px 18px; }
+      .book-list-shell nav { flex-wrap:wrap; row-gap:12px; }
+      .book-list-shell nav a.home { margin-right:auto; }
+      .collection-nav { order:3; width:100%; margin:0; gap:22px; }
+      .book-list-shell .nav-actions { margin-left:auto; }
+      .book-list-shell .nav-actions .btn { padding:7px 9px; }
+    }
+    @media (max-width:440px) {
+      .book-list-shell .nav-actions { gap:5px; }
+      .book-list-shell .nav-actions .btn { font-size:10px; }
+      .collection-title { font-size:23px; }
+      .genre-filters { gap:6px; }
+      .genre-filter { padding-inline:8px; }
+    }
+  </style>
+
+  <section class="book-collection" aria-labelledby="collection-title">
+    <header class="page-heading collection-heading">
       <p class="eyebrow">Your collection</p>
+      <div class="collection-title-row">
+        <h1 class="collection-title" id="collection-title">All Books</h1>
+        <span class="book-count">{{ books.count }} books</span>
+      </div>
+    </header>
+
+    <form method="get" class="book-search" role="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <circle cx="10.8" cy="10.8" r="6.3"></circle>
+        <path d="m15.5 15.5 4 4"></path>
+      </svg>
+      <input type="search" name="q" value="{{ query }}" placeholder="Search by title, author, or genre..." aria-label="Search books">
+    </form>
+
+    <div class="genre-filters" id="genre-filters" role="group" aria-label="Filter books by genre">
+      <button class="genre-filter is-active" type="button" data-genre-filter="all">All <span class="genre-filter-count"></span></button>
+      <button class="genre-filter" type="button" data-genre-filter="fiction">Fiction <span class="genre-filter-count"></span></button>
+      <button class="genre-filter" type="button" data-genre-filter="nonfiction">Non-fiction <span class="genre-filter-count"></span></button>
+      <button class="genre-filter" type="button" data-genre-filter="science">Science <span class="genre-filter-count"></span></button>
+      <button class="genre-filter" type="button" data-genre-filter="history">History <span class="genre-filter-count"></span></button>
+      <button class="genre-filter" type="button" data-genre-filter="kids">Children <span class="genre-filter-count"></span></button>
     </div>
-  </div>
 
-  <section class="collection-content">
-  <form method="get" class="search">
-    <input type="text" name="q" value="{{ query }}" placeholder="Search by title or author, then press Enter" aria-label="Search books">
-  </form>
-  <h1 class="collection-title">All books</h1>
-
-  {% if books %}
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Title</th><th>Author</th><th>Genre</th><th>Price</th>
-            {% if request.user.is_staff %}<th>Actions</th>{% endif %}
-          </tr>
-        </thead>
-        <tbody>
-          {% for book in books %}
+    {% if books %}
+      <div class="table-wrap" id="book-table">
+        <table class="book-table">
+          <thead>
             <tr>
-              <td><a class="book-link" href="{% url 'books:detail' book.pk %}">{{ book.title }}</a></td>
-              <td>{{ book.author }}</td>
-              <td>{{ book.get_genre_display }}</td>
-              <td>{{ book.price }}</td>
-              {% if request.user.is_staff %}
-                <td class="row-actions">
-                  <a href="{% url 'books:update' book.pk %}">Edit</a><span aria-hidden="true"> · </span>
-                  <a class="delete-link" href="{% url 'books:delete' book.pk %}">Delete</a>
-                </td>
-              {% endif %}
+              <th scope="col">TITLE <span class="sort-mark" aria-hidden="true">↕</span></th>
+              <th scope="col">AUTHOR <span class="sort-mark" aria-hidden="true">↕</span></th>
+              <th scope="col">GENRE <span class="sort-mark" aria-hidden="true">↕</span></th>
+              <th scope="col" class="price-heading">PRICE <span class="sort-mark" aria-hidden="true">↕</span></th>
+              <th scope="col" class="action-heading">ACTION</th>
             </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  {% else %}
-    <div class="empty-state">
-      <p>No books found yet. Add your first title to start your collection.</p>
-      <a class="btn" href="{% url 'books:create' %}">Add the first book</a>
-    </div>
-  {% endif %}
+          </thead>
+          <tbody>
+            {% for book in books %}
+              <tr data-book-row data-genre="{{ book.genre }}">
+                <td>
+                  <div class="book-title-cell">
+                    <span class="book-cover{% cycle '' ' cover-2' ' cover-3' ' cover-4' %}" aria-hidden="true"></span>
+                    <a href="{% url 'books:detail' book.pk %}">{{ book.title }}</a>
+                  </div>
+                </td>
+                <td class="author-cell">{{ book.author }}</td>
+                <td><span class="genre-badge genre-{{ book.genre }}">{{ book.get_genre_display }}</span></td>
+                <td class="price-cell">₱{{ book.price|floatformat:2|intcomma }}</td>
+                <td class="action-cell">
+                  <details class="action-menu">
+                    <summary aria-label="Actions for {{ book.title }}">•••</summary>
+                    <div class="action-menu-popover">
+                      <a href="{% url 'books:detail' book.pk %}">View details</a>
+                      {% if request.user.is_staff %}
+                        <a href="{% url 'books:update' book.pk %}">Edit</a>
+                        <a class="delete-link" href="{% url 'books:delete' book.pk %}">Delete</a>
+                      {% endif %}
+                    </div>
+                  </details>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p>No books found yet. Add your first title to start your collection.</p>
+        {% if request.user.is_staff %}
+          <a class="btn" href="{% url 'books:create' %}">Add the first book</a>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <footer class="collection-footer">
+      <p class="showing-count">Showing {{ books.count }} of {{ total_books|default:books.count }} books</p>
+      <p>Page 1 of 1</p>
+    </footer>
   </section>
+
+  <script>
+    (function () {
+      const filters = document.querySelectorAll("[data-genre-filter]");
+      const rows = Array.from(document.querySelectorAll("[data-book-row]"));
+      const showingCount = document.querySelector(".showing-count");
+      const totalBooks = rows.length;
+
+      function setGenreFilter(genre) {
+        let visibleBooks = 0;
+        rows.forEach(function (row) {
+          const visible = genre === "all" || row.dataset.genre === genre;
+          row.hidden = !visible;
+          if (visible) visibleBooks += 1;
+        });
+        filters.forEach(function (filter) {
+          const active = filter.dataset.genreFilter === genre;
+          filter.classList.toggle("is-active", active);
+          filter.setAttribute("aria-pressed", String(active));
+        });
+        if (showingCount) {
+          showingCount.textContent = "Showing " + visibleBooks + " of " + totalBooks + " books";
+        }
+      }
+
+      filters.forEach(function (filter) {
+        const genre = filter.dataset.genreFilter;
+        const count = genre === "all"
+          ? totalBooks
+          : rows.filter(function (row) { return row.dataset.genre === genre; }).length;
+        filter.querySelector(".genre-filter-count").textContent = " (" + count + ")";
+        filter.addEventListener("click", function () { setGenreFilter(genre); });
+      });
+
+      document.querySelectorAll(".action-menu").forEach(function (menu) {
+        menu.addEventListener("toggle", function () {
+          if (menu.open) {
+            document.querySelectorAll(".action-menu[open]").forEach(function (otherMenu) {
+              if (otherMenu !== menu) otherMenu.open = false;
+            });
+          }
+        });
+      });
+
+      setGenreFilter("all");
+    }());
+  </script>
 {% endblock %}

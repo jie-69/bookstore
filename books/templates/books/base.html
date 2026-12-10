@@ -78,15 +78,16 @@
   </style>
 </head>
 <body>
-  <main class="shell">
+  <main class="shell{% block shell_class %}{% endblock %}">
     {% block page_top %}{% endblock %}
     <nav>
       <a class="home" href="{% url 'books:list' %}">Bookstore</a>
+      {% block nav_links %}{% endblock %}
       <div class="nav-actions">
         {% if request.user.is_authenticated %}
           {% if request.user.is_staff %}
             <a class="btn light" href="{% url 'borrowings:pending_requests' %}">Review requests</a>
-            <a class="btn" href="{% url 'books:create' %}">Add a book</a>
+            <a class="btn" href="{% url 'books:create' %}">+ Add Book</a>
           {% else %}
             <a class="btn light" href="{% url 'borrowings:list' %}">Borrow books</a>
           {% endif %}
@@ -95,7 +96,8 @@
             <button class="btn light" type="submit">Sign out</button>
           </form>
         {% else %}
-          <a class="btn light" href="{% url 'login' %}">Sign in</a>
+          <a class="btn light" href="{% url 'books:create' %}">+ Add Book</a>
+          <a class="btn light sign-in" href="{% url 'login' %}">Sign in</a>
         {% endif %}
       </div>
     </nav>
