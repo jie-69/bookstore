@@ -111,8 +111,25 @@ class PendingRequestViewTests(TestCase):
         self.assertContains(response, "Example Author")
         self.assertContains(response, "Pending Borrower")
         self.assertContains(response, "pending@example.com")
+        self.assertContains(response, "1 pending")
+        self.assertContains(response, "Approve")
+        self.assertContains(response, "Decline")
+        self.assertContains(
+            response,
+            reverse("borrowings:decide_request", args=[self.pending_request.pk]),
+        )
         self.assertNotContains(response, "Approved Borrower")
         self.assertNotContains(response, "approved@example.com")
+
+    def test_staff_sees_browse_link_when_there_are_no_pending_requests(self):
+        self.client.force_login(self.staff_user)
+        self.pending_request.delete()
+
+        response = self.client.get(self.url)
+
+        self.assertContains(response, "There are no pending borrowing requests.")
+        self.assertContains(response, reverse("borrowings:list"))
+        self.assertContains(response, "0 pending")
 
     def test_staff_sees_review_requests_button_on_collection_page(self):
         self.client.force_login(self.staff_user)

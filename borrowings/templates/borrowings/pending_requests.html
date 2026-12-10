@@ -1,51 +1,189 @@
 {% extends "borrowings/base.html" %}
 
 {% block title %}Pending borrowing requests · Bookstore{% endblock %}
+{% block shell_class %} book-management-shell{% endblock %}
+
+{% block nav_links %}
+  <div class="collection-nav" aria-label="Collection navigation">
+    <a href="{% url 'books:list' %}">Collection</a>
+    <a href="{% url 'borrowings:list' %}">Borrow</a>
+    <a href="{% url 'borrowings:pending_requests' %}" aria-current="page">Requests</a>
+  </div>
+{% endblock %}
 
 {% block content %}
-  <section class="collection-content">
-    <header class="collection-heading">
-      <p class="eyebrow">Borrowing requests</p>
-      <h1>Pending requests</h1>
+  <style>
+    .requests-review { width:min(100%,960px); margin:0 auto; padding-top:24px; }
+    .requests-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin:0 0 18px; }
+    .requests-heading .eyebrow {
+      margin:0 0 6px;
+      color:#64748b;
+      font:700 10px/1.4 "Plus Jakarta Sans",sans-serif;
+      letter-spacing:.12em;
+      text-transform:uppercase;
+    }
+    .requests-heading h1 { margin:0; color:#111827; font-size:28px; font-weight:800; letter-spacing:-.05em; }
+    .pending-count { flex:0 0 auto; padding:6px 10px; border-radius:99px; background:#fff4db; color:#9a5b05; font-size:10px; font-weight:700; white-space:nowrap; }
+    .requests-table-wrap { overflow-x:auto; border:1px solid #e2e8f0; border-radius:10px; }
+    .requests-table { width:100%; min-width:820px; border-collapse:collapse; }
+    .requests-table th {
+      padding:11px 13px;
+      border-bottom:1px solid #e8edf2;
+      background:#f8fafc;
+      color:#64748b;
+      font:700 9px/1.3 "Plus Jakarta Sans",sans-serif;
+      letter-spacing:.07em;
+      text-align:left;
+      white-space:nowrap;
+    }
+    .requests-table td {
+      padding:11px 13px;
+      border-bottom:1px solid #f1f5f9;
+      color:#334155;
+      font:500 11px/1.45 "Plus Jakarta Sans",sans-serif;
+      vertical-align:middle;
+    }
+    .requests-table tbody tr:last-child td { border-bottom:0; }
+    .requests-table tbody tr { transition:background .14s ease; }
+    .requests-table tbody tr:hover { background:#f8fafc; }
+    .request-book a { color:#111827; font-weight:700; text-decoration:none; }
+    .request-book a:hover { text-decoration:underline; text-underline-offset:2px; }
+    .request-book span,.requester-cell a { display:block; margin-top:3px; color:#64748b; font-size:10px; font-weight:500; text-decoration:none; }
+    .requester-cell strong { color:#334155; font-size:11px; font-weight:650; }
+    .request-date { color:#475569 !important; white-space:nowrap; }
+    .request-status { display:inline-block; padding:4px 8px; border-radius:99px; font-size:9px; font-weight:650; white-space:nowrap; }
+    .status-pending { background:#fff0bd; color:#815e08; }
+    .status-approved { background:#d8f6ec; color:#176b51; }
+    .status-rejected { background:#fee2e2; color:#991b1b; }
+    .status-returned { background:#e9edf2; color:#475569; }
+    .request-actions { display:flex; justify-content:flex-end; gap:7px; }
+    .request-actions form { margin:0; }
+    .request-actions .btn {
+      min-height:31px;
+      padding:6px 10px;
+      border:1px solid #111827;
+      border-radius:8px;
+      background:#111827;
+      color:#fff;
+      box-shadow:none;
+      font:600 10px/1.2 "Plus Jakarta Sans",sans-serif;
+      cursor:pointer;
+    }
+    .request-actions .btn:hover { background:#253044; transform:translateY(-1px); }
+    .request-actions .btn.decline {
+      border-color:#e2e8f0;
+      background:#fff;
+      color:#475569;
+    }
+    .request-actions .btn.decline:hover { border-color:#fecaca; background:#fff7f7; color:#b42318; }
+    .requests-empty {
+      display:flex;
+      min-height:230px;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      padding:32px 20px;
+      border:1px dashed #cbd5e1;
+      border-radius:14px;
+      background:#f8fafc;
+      text-align:center;
+    }
+    .requests-empty-icon {
+      display:grid;
+      width:44px;
+      height:44px;
+      margin-bottom:13px;
+      place-items:center;
+      border:1px solid #e2e8f0;
+      border-radius:13px;
+      background:#fff;
+      color:#94a3b8;
+    }
+    .requests-empty-icon svg { width:21px; height:21px; }
+    .requests-empty p { margin:0 0 12px; color:#64748b; font-size:12px; }
+    .requests-empty a { color:#334155; font-size:11px; font-weight:600; text-decoration:none; }
+    .requests-empty a:hover { color:#111827; text-decoration:underline; text-underline-offset:3px; }
+    .requests-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-top:13px; color:#64748b; font-size:10px; }
+    .requests-footer p { margin:0; }
+    @media (max-width:700px) {
+      .requests-review { padding-top:20px; }
+      .requests-heading { align-items:flex-start; }
+      .requests-heading h1 { font-size:25px; }
+    }
+    @media (max-width:420px) {
+      .requests-heading { flex-direction:column; gap:9px; }
+    }
+  </style>
+
+  <section class="requests-review" aria-labelledby="requests-heading">
+    <header class="requests-heading">
+      <div>
+        <p class="eyebrow">Borrowing requests</p>
+        <h1 id="requests-heading">Pending requests</h1>
+      </div>
+      <span class="pending-count">{{ requests.count }} pending</span>
     </header>
 
-    {% if requests %}
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Book</th><th>Borrower</th><th>Email</th><th>Requested</th><th>Decision</th></tr>
-          </thead>
-          <tbody>
-            {% for item in requests %}
+    {% for req in requests %}
+      {% if forloop.first %}
+        <div class="requests-table-wrap">
+          <table class="requests-table">
+            <thead>
               <tr>
-                <td>
-                  <a class="book-link" href="{% url 'books:detail' item.book.pk %}">{{ item.book.title }}</a>
-                  <br>{{ item.book.author }}
+                <th scope="col">BOOK</th>
+                <th scope="col">REQUESTER</th>
+                <th scope="col">REQUESTED DATE</th>
+                <th scope="col">STATUS</th>
+                <th scope="col">ACTION</th>
+              </tr>
+            </thead>
+            <tbody>
+      {% endif %}
+              <tr>
+                <td class="request-book">
+                  <a href="{% url 'books:detail' req.book.pk %}">{{ req.book.title }}</a>
+                  <span>{{ req.book.author }}</span>
                 </td>
-                <td>{{ item.borrower_name }}</td>
-                <td><a href="mailto:{{ item.borrower_email }}">{{ item.borrower_email }}</a></td>
-                <td>{{ item.requested_at|date:"M j, Y" }}</td>
+                <td class="requester-cell">
+                  <strong>{{ req.borrower_name }}</strong>
+                  <a href="mailto:{{ req.borrower_email }}">{{ req.borrower_email }}</a>
+                </td>
+                <td class="request-date">{{ req.requested_at|date:"M j, Y" }}</td>
+                <td><span class="request-status status-{{ req.status }}">{{ req.get_status_display }}</span></td>
                 <td>
-                  <div class="decision-actions">
-                    <form method="post" action="{% url 'borrowings:decide_request' item.pk %}">
+                  <div class="request-actions">
+                    <form method="post" action="{% url 'borrowings:decide_request' req.pk %}">
                       {% csrf_token %}
                       <button class="btn" type="submit" name="decision" value="approved">Approve</button>
                     </form>
-                    <form method="post" action="{% url 'borrowings:decide_request' item.pk %}">
+                    <form method="post" action="{% url 'borrowings:decide_request' req.pk %}">
                       {% csrf_token %}
-                      <button class="btn danger" type="submit" name="decision" value="rejected">Reject</button>
+                      <button class="btn decline" type="submit" name="decision" value="rejected">Decline</button>
                     </form>
                   </div>
                 </td>
               </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    {% else %}
-      <div class="empty-state">
+      {% if forloop.last %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+    {% empty %}
+      <div class="requests-empty">
+        <span class="requests-empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 3.75h7l4 4v12.5H7a2 2 0 0 1-2-2v-12.5a2 2 0 0 1 2-2Z"></path>
+            <path d="M14 3.75v4h4M8.5 12h7M8.5 15.5h7"></path>
+          </svg>
+        </span>
         <p>There are no pending borrowing requests.</p>
+        <a href="{% url 'borrowings:list' %}">Browse books</a>
       </div>
-    {% endif %}
+    {% endfor %}
+
+    <footer class="requests-footer">
+      <p>{{ requests.count }} pending request{{ requests.count|pluralize }}</p>
+      <p>{% if requests %}Page 1 of 1{% else %}No requests to review{% endif %}</p>
+    </footer>
   </section>
 {% endblock %}
